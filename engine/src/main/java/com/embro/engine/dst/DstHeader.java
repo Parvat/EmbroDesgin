@@ -70,7 +70,7 @@ public record DstHeader(String label, int stitchCount, int colorCount,
     }
 
     /** Builds the 512-byte header for a file the engine writes. */
-    static byte[] build(String label, int stitchCount, int colorCount,
+    public static byte[] build(String label, int stitchCount, int colorCount,
                         int plusX, int minusX, int plusY, int minusY, int ax, int ay) {
         String name = label == null ? "" : label;
         if (name.length() > 16) {

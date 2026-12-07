@@ -76,7 +76,7 @@ section("F", "Over-dense satin", "4 mm satin at 0.06 mm spacing (≈7× normal)"
 
 trim_to(55, 35); f = start(); tie_in()
 for k in range(30): S(55 + (0.5 if k % 2 == 0 else 0), 35)   # 30 hits in one 0.5 mm spot
-tie_off(); section("G", "Needle hammering", "30 stitches back and forth inside 0.5 mm", "Density + short-stitch alert (makes a hole)", f, (55.3, 35))
+tie_off(); section("G", "Needle hammering", "30 stitches back and forth inside 0.5 mm", "Density alert (makes a hole); each stitch is 0.5 mm, at the short-stitch limit", f, (55.3, 35))
 
 trim_to(65, 35); f = start(); tie_in()
 for k in range(5): S(65 + k * 2, 35); S(65 + k * 2, 35)      # each point stitched twice
@@ -148,7 +148,7 @@ def enc(dx, dy, t):
     if t == "C": b2 |= 0xC0
     return bytes([b0, b1, b2])
 
-body = bytearray(); cx = cy = 0; xs = []; ys = []
+body = bytearray(); cx = cy = 0; xs = [0]; ys = [0]   # extents include the start point, as DST writers do
 for t, x, y in recs:
     if t == "C": body += enc(0, 0, "C"); continue
     tx, ty = round(x * 10), round(-y * 10)
