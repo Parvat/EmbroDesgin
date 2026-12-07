@@ -25,7 +25,7 @@ python3 tools/gen_fixtures.py
 ## Status
 
 - [x] DST reader and writer, with tests (codec, header, bad files, pyembroidery cross-check, random round trips)
-- [ ] Interpretation: trims, sequin codes, colour stops
+- [x] Interpretation: trims, sequin codes, colour stops (trim = 3 jumps by default, set per machine)
 - [ ] Checks C1–C12
 - [ ] Server
 - [ ] Inspector screen
