@@ -14,7 +14,8 @@ Build what the spec says. If the spec is unclear or seems wrong, stop and ask; d
 
 - `engine/` — plain Java 21 library, no Spring. Packages: `dst` (read/write), later `model`, `analysis`, `sheet`.
 - `tools/` — helper scripts (Python only for test fixtures).
-- Later: `server/` (Spring Boot), `web/` (TypeScript + React).
+- `server/` — Spring Boot 3: login, `/api/files`, `/api/profiles`. PostgreSQL with Flyway migrations.
+- Later: `web/` (TypeScript + React).
 
 ## Rules
 

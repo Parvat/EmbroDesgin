@@ -4,7 +4,8 @@ Phase 1: a DST inspector. Open any DST, see every stitch, run the checks, print 
 
 ## Build and test
 
-Needs Java 21 and Maven 3.9.
+Needs Java 21, Maven 3.9 and PostgreSQL 16 (server tests use the database `embro_test` on localhost,
+user `postgres`, password `postgres`; override with `SPRING_DATASOURCE_URL`).
 
 ```
 mvn verify
@@ -27,6 +28,17 @@ python3 tools/gen_fixtures.py
 - [x] DST reader and writer, with tests (codec, header, bad files, pyembroidery cross-check, random round trips)
 - [x] Interpretation: trims, sequin codes, colour stops (trim = 3 jumps by default, set per machine)
 - [x] Checks C1–C12, stitch-type detection, Pass/Review/Fail result
-- [ ] Server
+- [x] Summary numbers and run time
+- [x] Server: login, upload, files list, re-check, thread colours, machine profiles, stitches as binary
 - [ ] Inspector screen
 - [ ] Production sheet PDF
+
+## Run the server
+
+```
+APP_USER_NAME=pp APP_USER_PASSWORD_HASH='<bcrypt hash>' APP_STORAGE_DIR=/data/files \
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/embro \
+java -jar server/target/embro-server-0.1.0-SNAPSHOT.jar
+```
+
+Set `APP_SECURE_COOKIE=false` only when trying it locally without HTTPS.
