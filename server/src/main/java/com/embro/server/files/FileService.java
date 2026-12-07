@@ -114,7 +114,7 @@ public class FileService {
                 throw new IllegalArgumentException("This file has " + stops + " colour stops; send one thread for each.");
             }
             colors.forEach(StopColor::validate);
-            colors = colors.stream().map(c -> new StopColor(c.color().toUpperCase(), c.name().trim(), false)).toList();
+            colors = colors.stream().map(c -> new StopColor(c.color().toUpperCase(), c.name().trim(), c.guessed())).toList();
         }
         List<Integer> seq = sequinStops == null ? List.of() : List.copyOf(new HashSet<>(sequinStops)).stream().sorted().toList();
         for (int s : seq) {
@@ -156,7 +156,9 @@ public class FileService {
         int trimJumps = profile == null ? InterpretOptions.DEFAULT.trimJumps() : profile.trimJumps();
         var seq = rec.sequinStops() == null ? java.util.Set.<Integer>of() : new HashSet<>(rec.sequinStops());
         Design design = DesignInterpreter.interpret(dst, new InterpretOptions(trimJumps, seq));
+        // colours count as known only when every stop has a real thread (spec: guessed colours are marked)
         List<String> keys = rec.stopColors() == null || rec.stopColors().size() != design.stops().size()
+                || rec.stopColors().stream().anyMatch(StopColor::guessed)
                 ? null : rec.stopColors().stream().map(StopColor::color).toList();
         CheckReport report = Checker.run(new Checker.Input(dst, design, profile, Limits.DEFAULT, keys));
         Summary summary = Summary.of(design, Limits.DEFAULT, RunTimeSettings.DEFAULT);

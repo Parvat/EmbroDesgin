@@ -13,6 +13,18 @@ mvn verify
 
 This runs every test and fails if engine line coverage drops below 90%.
 
+## Web app
+
+```
+cd web
+npm ci
+npm test          # 44 tests
+npm run build     # builds into server/src/main/resources/static, served by the server at /
+npm run dev       # live preview on :5173, calls the server on :8080
+```
+
+Build the web app before `mvn package` so the server jar includes it.
+
 ## Test fixtures
 
 `engine/src/test/resources/fixtures` holds the stitches that pyembroidery reads from each sample DST.
@@ -30,7 +42,7 @@ python3 tools/gen_fixtures.py
 - [x] Checks C1–C12, stitch-type detection, Pass/Review/Fail result
 - [x] Summary numbers and run time
 - [x] Server: login, upload, files list, re-check, thread colours, machine profiles, stitches as binary
-- [ ] Inspector screen
+- [x] Inspector screen (web/): files list, upload, canvas with rulers and overlays, player, checks, stitch details, thread colours, machine profiles, dark and light
 - [ ] Production sheet PDF
 
 ## Run the server

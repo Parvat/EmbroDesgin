@@ -248,6 +248,20 @@ class ServerTest {
     }
 
     @Test
+    void guessedColoursDontCountAsKnown() throws Exception {
+        String id = upload(dst("test_faults"), null).get("id").asText();
+        String body = """
+                {"colors":[{"color":"#C89B3C","name":"Gold"},{"color":"#2F6B35","name":"Colour 2","guessed":true},
+                 {"color":"#2F6B35","name":"Colour 3","guessed":true},{"color":"#E07A2E","name":"Colour 4","guessed":true},
+                 {"color":"#D9628F","name":"Colour 5","guessed":true}]}""";
+        JsonNode r = json(mvc.perform(put("/api/files/" + id + "/colors").session(session).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk()).andReturn());
+        assertThat(r.get("stops").get(0).get("guessed").asBoolean()).isFalse();
+        assertThat(r.get("stops").get(1).get("guessed").asBoolean()).isTrue();
+        assertThat(r.get("statuses").toString()).contains("set thread colours to check repeats");
+    }
+
+    @Test
     void wrongColourListsAreRefused() throws Exception {
         String id = upload(dst("test_faults"), null).get("id").asText();
         mvc.perform(put("/api/files/" + id + "/colors").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
