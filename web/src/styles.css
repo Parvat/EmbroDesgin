@@ -113,3 +113,4 @@ button:disabled { cursor: default; opacity: .5; }
 .dialog .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .menu { position: absolute; z-index: 20; top: 36px; right: 0; padding: 4px; border-radius: 8px; background: var(--chrome); border: 1px solid var(--border); display: flex; flex-direction: column; min-width: 160px; }
 .menu .toggle { text-align: left; }
+.menu .toggle:disabled { opacity: .45; }

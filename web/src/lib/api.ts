@@ -68,6 +68,15 @@ export const api = {
         sequinStops: stops.filter((s) => s.sequin).map((s) => s.index),
       }),
     })),
+  /** Production sheet PDF; returns the file and the name the server gave it. */
+  sheet: async (id: string, version: 'trader' | 'full', traderId?: string) => {
+    const res = await call(`/api/files/${id}/sheet`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, traderId }),
+    });
+    const cd = res.headers.get('Content-Disposition') ?? '';
+    const m = /filename="([^"]+)"/.exec(cd);
+    return { blob: await res.blob(), fileName: m ? m[1] : `sheet_${version}.pdf` };
+  },
   profiles: () => json<SavedProfile[]>(call('/api/profiles')),
   addProfile: (p: MachineProfile) =>
     json<SavedProfile>(call('/api/profiles', {

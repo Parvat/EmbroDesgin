@@ -1,7 +1,10 @@
 package com.embro.server.files;
 
 import com.embro.engine.dst.DstFormatException;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +26,10 @@ public class FileController {
 
     /** Body of the re-check call. */
     public record CheckRequest(Long profileId, String fabric) {
+    }
+
+    /** Body of the production-sheet call. */
+    public record SheetRequest(String version, String traderId) {
     }
 
     /** Body of the colours call. */
@@ -63,6 +70,22 @@ public class FileController {
     @PostMapping("/api/files/{id}/check")
     FileView recheck(@PathVariable("id") UUID id, @RequestBody CheckRequest body) throws DstFormatException {
         return service.recheck(id, body.profileId(), body.fabric());
+    }
+
+    /** Production sheet PDF, downloaded as a file; every export is logged. */
+    @PostMapping("/api/files/{id}/sheet")
+    ResponseEntity<byte[]> sheet(@PathVariable("id") UUID id, @RequestBody SheetRequest body) throws DstFormatException {
+        FileService.Sheet sheet = service.sheet(id, body.version(), body.traderId());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(sheet.fileName()).build().toString())
+                .body(sheet.pdf());
+    }
+
+    @GetMapping("/api/files/{id}/exports")
+    List<FileStore.Export> exports(@PathVariable("id") UUID id) {
+        return service.exports(id);
     }
 
     @PutMapping("/api/files/{id}/colors")

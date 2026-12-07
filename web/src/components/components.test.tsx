@@ -85,6 +85,7 @@ describe('Inspector (spec: Screen layout, Alerts, Player, Stitch details)', () =
     });
     render(<Inspector id={VIEW.id} {...chrome} />);
     await screen.findByText('border.dst');
+    await act(async () => {}); // let the keyboard and size listeners attach
     return f;
   };
 
@@ -223,5 +224,70 @@ describe('theme and zoom label', () => {
   it('shows zoom where 100% is real size on a normal screen', () => {
     expect(zoomLabel(3.7795)).toBe('100%');
     expect(zoomLabel(7.559)).toBe('200%');
+  });
+});
+
+describe('Production sheet (spec: Production sheet PDF)', () => {
+  const pdf = () => new Response(new Blob(['%PDF-1.7']), { status: 200, headers: {
+    'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="border_2026-12-07_full.pdf"' } });
+
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  const openInspector = async (view = VIEW, extra: Record<string, (init?: RequestInit) => unknown> = {}) => {
+    const f = mockServer({
+      [`GET /api/files/${view.id}`]: () => view,
+      [`GET /api/files/${view.id}/stitches`]: () => buffer(SAMPLE),
+      'GET /api/profiles': () => [],
+      ...extra,
+    });
+    render(<Inspector id={view.id} {...chrome} />);
+    await screen.findByText('border.dst');
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Production sheet ▾' }));
+    return f;
+  };
+
+  it('a failing file can only get the full version, and says why', async () => {
+    await openInspector();
+    expect(screen.getByRole('menuitem', { name: 'Trader version…' })).toBeDisabled();
+    expect(screen.getByText('Fix the errors first; trader sheets are only for files without errors.')).toBeInTheDocument();
+  });
+
+  it('full version downloads with the server\'s file name', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const f = await openInspector(VIEW, { [`POST /api/files/${VIEW.id}/sheet`]: pdf });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Full version' }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    const a = click.mock.instances[0] as unknown as HTMLAnchorElement;
+    expect(a.download).toBe('border_2026-12-07_full.pdf');
+    const call = f.mock.calls.find((c) => String(c[0]).endsWith('/sheet'))!;
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ version: 'full' });
+    click.mockRestore();
+  });
+
+  it('trader version asks for the trader ID and sends it', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const passing = { ...VIEW, result: 'REVIEW' as const, errors: 0 };
+    const f = await openInspector(passing, { [`POST /api/files/${VIEW.id}/sheet`]: pdf });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Trader version…' }));
+    const dialog = screen.getByRole('dialog', { name: 'Trader version' });
+    expect(within(dialog).getByRole('button', { name: 'Download' })).toBeDisabled();
+    fireEvent.change(within(dialog).getByPlaceholderText('e.g. T-0042'), { target: { value: ' T-0042 ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    const call = f.mock.calls.find((c) => String(c[0]).endsWith('/sheet'))!;
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ version: 'trader', traderId: 'T-0042' });
+    expect(localStorage.getItem('traderId')).toBe('T-0042');
+    click.mockRestore();
+  });
+
+  it('shows the server\'s message when the sheet is refused', async () => {
+    await openInspector(VIEW, { [`POST /api/files/${VIEW.id}/sheet`]: () =>
+      new Response(JSON.stringify({ error: 'Something specific.' }), { status: 400 }) });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Full version' }));
+    expect(await screen.findByText('Something specific.')).toBeInTheDocument();
   });
 });

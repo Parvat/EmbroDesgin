@@ -61,6 +61,21 @@ public class FileStore {
                 .update();
     }
 
+    /** One logged production-sheet export. */
+    public record Export(String version, String traderId, java.time.Instant createdAt) {
+    }
+
+    public void logExport(UUID fileId, String version, String traderId) {
+        db.sql("insert into sheet_export (file_id, version, trader_id) values (?, ?, ?)")
+                .params(fileId, version, traderId).update();
+    }
+
+    public List<Export> exports(UUID fileId) {
+        return db.sql("select version, trader_id, created_at from sheet_export where file_id = ? order by created_at desc, id desc")
+                .param(fileId)
+                .query((rs, n) -> new Export(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant())).list();
+    }
+
     private static FileRecord row(ResultSet rs, int n) throws SQLException {
         long profileValue = rs.getLong("profile_id");
         Long profile = rs.wasNull() ? null : profileValue;

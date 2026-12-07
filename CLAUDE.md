@@ -12,7 +12,7 @@ Build what the spec says. If the spec is unclear or seems wrong, stop and ask; d
 
 ## Layout
 
-- `engine/` — plain Java 21 library, no Spring. Packages: `dst` (read/write), later `model`, `analysis`, `sheet`.
+- `engine/` — plain Java 21 library, no Spring. Packages: `dst` (read/write), `model`, `analysis`, `sheet` (production sheet PDF, PDFBox).
 - `tools/` — helper scripts (Python only for test fixtures).
 - `server/` — Spring Boot 3: login, `/api/files`, `/api/profiles`. PostgreSQL with Flyway migrations.
 - `web/` — TypeScript + React (Vite). `npm test` must pass too. Builds into the server's static folder.

@@ -278,6 +278,57 @@ class ServerTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("Thread colour must look like #C89B3C."));
     }
 
+    // ---- production sheet (spec: Production sheet PDF, T9) ----------------------------------
+
+    @Test
+    void traderSheetDownloadsAsAPdfAndIsLogged() throws Exception {
+        String id = upload(dst("dotart"), profile("Machine A", 300)).get("id").asText();
+        MvcResult r = mvc.perform(post("/api/files/" + id + "/sheet").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"trader\",\"traderId\":\" T-0042 \"}"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(r.getResponse().getContentType()).isEqualTo("application/pdf");
+        assertThat(r.getResponse().getHeader("Content-Disposition"))
+                .isEqualTo("attachment; filename=\"dotart_" + java.time.LocalDate.now() + "_trader.pdf\"");
+        byte[] pdf = r.getResponse().getContentAsByteArray();
+        assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+        JsonNode log = json(mvc.perform(get("/api/files/" + id + "/exports").session(session)).andExpect(status().isOk()).andReturn());
+        assertThat(log).hasSize(1);
+        assertThat(log.get(0).get("version").asText()).isEqualTo("TRADER");
+        assertThat(log.get(0).get("traderId").asText()).isEqualTo("T-0042");
+    }
+
+    @Test
+    void failingFilesGetOnlyTheFullSheet() throws Exception {
+        String id = upload(dst("test_faults"), null).get("id").asText();
+        mvc.perform(post("/api/files/" + id + "/sheet").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"trader\",\"traderId\":\"T-1\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("This file fails the checks, so it can't go to a trader. "
+                        + "Fix the errors first, or export the full version for sampling."));
+        mvc.perform(post("/api/files/" + id + "/sheet").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"full\"}"))
+                .andExpect(status().isOk());
+        JsonNode log = json(mvc.perform(get("/api/files/" + id + "/exports").session(session)).andReturn());
+        assertThat(log).hasSize(1);
+        assertThat(log.get(0).get("version").asText()).isEqualTo("FULL");
+        assertThat(log.get(0).get("traderId").isNull()).isTrue();
+    }
+
+    @Test
+    void sheetRequestsAreChecked() throws Exception {
+        String id = upload(dst("dotart"), null).get("id").asText();
+        mvc.perform(post("/api/files/" + id + "/sheet").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"trader\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Enter the trader's ID for the trader version."));
+        mvc.perform(post("/api/files/" + id + "/sheet").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"poster\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Choose the trader or the full version."));
+        mvc.perform(get("/api/files/00000000-0000-0000-0000-000000000000/exports").session(session))
+                .andExpect(status().isNotFound());
+    }
+
     // ---- helpers ---------------------------------------------------------------------------
 
     private JsonNode upload(MockMultipartFile f, Long profileId) throws Exception {

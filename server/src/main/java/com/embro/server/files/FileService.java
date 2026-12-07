@@ -15,6 +15,8 @@ import com.embro.engine.model.Design;
 import com.embro.engine.model.DesignInterpreter;
 import com.embro.engine.model.InterpretOptions;
 import com.embro.engine.model.StitchEvent;
+import com.embro.engine.sheet.ProductionSheet;
+import com.embro.engine.sheet.SheetInput;
 import com.embro.server.AppProperties;
 import com.embro.server.profiles.ProfileStore;
 import org.springframework.stereotype.Service;
@@ -39,11 +41,13 @@ public class FileService {
     private final FileStore files;
     private final ProfileStore profiles;
     private final Path storage;
+    private final String sheetFooter;
 
     public FileService(FileStore files, ProfileStore profiles, AppProperties props) throws IOException {
         this.files = files;
         this.profiles = profiles;
         this.storage = Path.of(props.storageDir());
+        this.sheetFooter = props.sheetFooter();
         Files.createDirectories(storage);
     }
 
@@ -147,6 +151,46 @@ public class FileService {
                     .putShort((short) e.colorStop());
         }
         return buf.array();
+    }
+
+    /** A built production sheet and its file name. */
+    public record Sheet(byte[] pdf, String fileName) {
+    }
+
+    /**
+     * Builds the production sheet and logs the export (spec: Production sheet PDF).
+     * A trader sheet is refused for a file that fails the checks, or without a trader ID.
+     */
+    @Transactional
+    public Sheet sheet(UUID id, String version, String traderId) throws DstFormatException {
+        SheetInput.Version v;
+        try {
+            v = SheetInput.Version.valueOf(version == null ? "" : version.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Choose the trader or the full version.");
+        }
+        FileRecord rec = files.get(id);
+        Analysis a = analyse(read(rec), rec);
+        FileView view = view(rec, a);
+        List<SheetInput.Thread> threads = view.stops().stream()
+                .map(s -> new SheetInput.Thread(s.color(), s.name(), s.guessed(), s.sequin())).toList();
+        String trader = traderId == null ? null : traderId.trim();
+        SheetInput in = new SheetInput(v, rec.name().replaceAll("(?i)\\.dst$", ""), rec.name(), java.time.LocalDate.now(),
+                a.profile(), rec.fabric(), a.design(), a.report(), a.summary(), RunTimeSettings.DEFAULT, threads,
+                trader, sheetFooter);
+        byte[] pdf;
+        try {
+            pdf = ProductionSheet.build(in);
+        } catch (IllegalStateException e) {
+            throw new IllegalArgumentException(e.getMessage());
+        }
+        files.logExport(id, v.name(), v == SheetInput.Version.TRADER ? trader : null);
+        return new Sheet(pdf, ProductionSheet.fileName(rec.name(), in.date(), v));
+    }
+
+    public List<FileStore.Export> exports(UUID id) {
+        files.get(id);
+        return files.exports(id);
     }
 
     // ---- helpers ---------------------------------------------------------------------------

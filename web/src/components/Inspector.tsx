@@ -11,6 +11,7 @@ import { LeftPanel } from './LeftPanel';
 import { PlayerBar } from './PlayerBar';
 import { ProfileDialog } from './ProfileDialog';
 import { RightPanel } from './RightPanel';
+import { SheetMenu } from './SheetMenu';
 import { TopBar, type ChromeProps } from './TopBar';
 
 export const FABRICS = ['Georgette', 'Chiffon', 'Net', 'Silk', 'Crepe', 'Cotton'];
@@ -260,7 +261,7 @@ function Loaded({ chrome, view, setView, st, profiles, onAddMachine }: {
         ) : overlayButtons}
         <span className="spacer" />
         <button className="btn" disabled title="Editing comes in Phase 2">Open in editor</button>
-        <button className="btn primary" disabled title="Production sheet comes in the next update">Production sheet</button>
+        <SheetMenu view={view} />
       </div>
       {message && (
         <div className="banner" role="alert">{message}<span className="spacer" />

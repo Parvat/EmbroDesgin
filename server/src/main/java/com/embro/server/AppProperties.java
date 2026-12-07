@@ -7,9 +7,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param storageDir folder where uploaded DST files are kept
  * @param user       the single login (spec: one account)
+ * @param sheetFooter your name and contact, printed at the bottom of every production sheet page
  */
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(String storageDir, User user) {
+public record AppProperties(String storageDir, User user, String sheetFooter) {
 
     /**
      * @param name         login name

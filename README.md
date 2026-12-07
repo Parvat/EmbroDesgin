@@ -18,7 +18,7 @@ This runs every test and fails if engine line coverage drops below 90%.
 ```
 cd web
 npm ci
-npm test          # 44 tests
+npm test          # 48 tests
 npm run build     # builds into server/src/main/resources/static, served by the server at /
 npm run dev       # live preview on :5173, calls the server on :8080
 ```
@@ -43,7 +43,7 @@ python3 tools/gen_fixtures.py
 - [x] Summary numbers and run time
 - [x] Server: login, upload, files list, re-check, thread colours, machine profiles, stitches as binary
 - [x] Inspector screen (web/): files list, upload, canvas with rulers and overlays, player, checks, stitch details, thread colours, machine profiles, dark and light
-- [ ] Production sheet PDF
+- [x] Production sheet PDF: trader version (trader ID on every page, refused for failing files) and full version (stitch view, close-ups, all checks, colour stops, run time); every export logged
 
 ## Run the server
 
@@ -54,3 +54,4 @@ java -jar server/target/embro-server-0.1.0-SNAPSHOT.jar
 ```
 
 Set `APP_SECURE_COOKIE=false` only when trying it locally without HTTPS.
+`APP_SHEET_FOOTER` sets the name and contact printed on every production sheet page.
